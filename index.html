@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <title>ระบบผูกพื้นดวงชะตา Surasundari Matrix</title>
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;600&display=swap" rel="stylesheet">
+    <style>
+        body { 
+            font-family: 'Kanit', sans-serif; 
+            background-color: #dc2626; /* เปลี่ยนเป็นสีแดงชาดสว่างสดใส */
+            background-image: radial-gradient(circle at center, #ef4444 0%, #b91c1c 100%);
+            color: #ffffff; 
+            margin: 0; 
+            padding: 20px; 
+        }
+        .main-container { max-width: 1400px; margin: 0 auto; display: grid; grid-template-columns: 400px 1fr; gap: 25px; }
+        
+        /* ปรับ Sidebar เป็นสีขาวครีมงาช้าง อ่านง่าย สบายตา ไม่ตาลาย */
+        .sidebar { 
+            background: rgba(255, 254, 250, 0.95); 
+            padding: 25px; 
+            border-radius: 16px; 
+            box-shadow: 0 10px 30px rgba(0,0,0,0.25); 
+            border: 2px solid #d4af37; /* ขอบทองเด่นชัด */
+            height: 82vh; 
+            overflow-y: auto; 
+        }
+        .sidebar::-webkit-scrollbar { width: 6px; }
+        .sidebar::-webkit-scrollbar-thumb { background: #d4af37; border-radius: 4px; }
+        
+        /* พื้นที่แสดงชาร์ตแบบโปร่งแสงบนพื้นแดงสว่าง */
+        .display-area { 
+            background: rgba(0, 0, 0, 0.15); 
+            padding: 20px; 
+            border-radius: 16px; 
+            box-shadow: inset 0 0 20px rgba(0,0,0,0.2); 
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            display: flex; 
+            flex-direction: column; 
+            align-items: center; 
+            justify-content: center; 
+            position: relative; 
+        }
+        
+        h1 { color: #fff; text-shadow: 0 2px 12px rgba(0,0,0,0.4); margin-top: 0; font-weight: 600; font-size: 28px; }
+        h3 { color: #b91c1c; border-bottom: 2px solid #d4af37; padding-bottom: 8px; margin-top: 0; font-size: 18px; }
+        
+        /* ปรับกล่องกรอกข้อมูลให้คอนทราสต์สูง อ่านง่ายในฝั่งพื้นขาว */
+        .input-group { 
+            display: flex; 
+            flex-direction: column; 
+            margin-bottom: 12px; 
+            background: #f8fafc; 
+            padding: 8px 12px; 
+            border-radius: 8px; 
+            border-left: 5px solid #d4af37;
+            border-top: 1px solid #e2e8f0;
+            border-right: 1px solid #e2e8f0;
+            border-bottom: 1px solid #e2e8f0;
+            transition: all 0.2s ease;
+        }
+        .input-group:hover {
+            background: #fffbeb;
+            transform: translateX(3px);
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+        }
+        .input-group label { font-size: 13px; font-weight: 400; color: #4a5568; margin-bottom: 4px; }
+        .input-group input { 
+            width: 100%; 
+            padding: 6px; 
+            font-size: 15px; 
+            background: #ffffff;
+            border: 1px solid #cbd5e0; 
+            border-radius: 4px; 
+            color: #1a202c;
+            font-weight: bold; 
+            text-align: center; 
+            box-sizing: border-box; 
+        }
+        .input-group input:focus {
+            outline: none;
+            border-color: #d4af37;
+            box-shadow: 0 0 8px rgba(212,175,55,0.4);
+        }
+        
+        .canvas-container { position: relative; display: flex; justify-content: center; align-items: center; background: transparent; padding: 5px; }
+        canvas { background: transparent; cursor: crosshair; max-width: 100%; height: auto; }
+        
+        /* Tooltip สไตล์เรียบหรูสีขาวครีมขอบทองตัวหนังสือชัดเจน */
+        .chart-tooltip {
+            position: absolute;
+            background: rgba(255, 255, 255, 0.98);
+            color: #2d3748;
+            padding: 15px 20px;
+            border-radius: 10px;
+            font-size: 13px;
+            pointer-events: none;
+            display: none;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.3);
+            border: 2px solid #d4af37;
+            z-index: 9999;
+            max-width: 300px;
+            line-height: 1.6;
+        }
+    </style>
+</head>
+<body>
+
+<div style="text-align:center; margin-bottom: 20px;">
+    <h1>𝑺𝒖𝒓𝒂𝒔𝒖𝒏𝒅𝒂𝒓𝒊 𝑴𝒂𝒕𝒓𝒊𝒙</h1>
+    <p style="color:#fef08a; text-shadow: 0 1px 4px rgba(0,0,0,0.3); margin:0; font-weight: 300; letter-spacing: 0.5px;">ระบบผูกพื้นดวงชะตาค่ายจักรกลสุระสุนทรี by 𝑺𝒖𝒓𝒂𝒔𝒖𝒏𝒅𝒂𝒓𝒊 𝐅𝐨𝐫𝐭𝐮𝐧𝐞</p>
+</div>
+
+<div class="main-container">
+    <div class="sidebar">
+        <h3>กรอกตัวเลขพิกัด (1 - 64)</h3>
+        <div id="inputsContainer"></div>
+    </div>
+
+    <div class="display-area">
+        <div class="canvas-container">
+            <canvas id="mandalaCanvas" width="850" height="850"></canvas>
+            <div id="chartTooltip" class="chart-tooltip"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+// ปรับโทนสีพิกัดบนชาร์ตให้สว่างและสดใสขึ้นเพื่อสู้กับพื้นหลังสีแดง
+const colors = {
+  core: "#fffbeb",      // ทองนวลประกาย (พระเอกกลางชาร์ต)
+  shadow: "#e9d5ff",    // ม่วงลาเวนเดอร์สว่าง (เงา)
+  innerRed: "#fecdd3",  // ชมพูพาสเทลทับทิม (ทิศหลักวงใน)
+  eduFortune: "#fed7aa",// ส้มแอปริคอตสว่าง (สติปัญญา/โชคลาภ)
+  midOuter: "#cffafe",  // ฟ้าอความารีนสว่าง (สังคม/ความมั่นคงภายนอก)
+  cosmicOuter: "#d1fae5"// เขียวมินต์จักรวาล (กรอบนอกสุดขอบดวง)
+};
+
+const baziLayoutConfig = [
+  { id: "I", name: "ตัวเรา / ตัวตน (Identity)", defaultVal: 51, r: 0, angle: 0, type: "core_identity", color: "#ffd700" },
+  { id: "Z", name: "Shadow (เงาส่วนกลับของตัวตน)", defaultVal: 51, r: 52, angle: 140, type: "shadow", color: "#c084fc" }, 
+
+  { id: "V", name: "Opportunity (โอกาส)", defaultVal: 6, r: 100, angle: -90, type: "red_axis", color: "#f43f5e" },    
+  { id: "W", name: "Wealth (ความมั่งคั่ง)", defaultVal: 37, r: 100, angle: 0, type: "red_axis", color: "#f43f5e" },      
+  { id: "X", name: "Sex (เซ็กส์)", defaultVal: 41, r: 100, angle: 90, type: "red_axis", color: "#f43f5e" },        
+  { id: "Y", name: "Communication (การสื่อสาร)", defaultVal: 2, r: 100, angle: 180, type: "red_axis", color: "#f43f5e" },  
+
+  { id: "R", name: "การศึกษา (Education)", defaultVal: 36, r: 170, angle: -135, type: "normal", color: "#fb923c" }, 
+  { id: "S", name: "โชคลาภ (Fortune)", defaultVal: 55, r: 170, angle: -45, type: "normal", color: "#fb923c" },    
+  { id: "T", name: "การแต่งงาน (Wedding)", defaultVal: 44, r: 170, angle: 45, type: "normal", color: "#fb923c" },     
+  { id: "U", name: "ภาษารัก (Love language)", defaultVal: 6, r: 170, angle: 135, type: "normal", color: "#fb923c" },   
+
+  { id: "K", name: "ความสำเร็จ (Achievement)", defaultVal: 56, r: 260, angle: -90, type: "normal", color: "#22d3ee" }, 
+  { id: "M", name: "ความมั่นคง (Stability)", defaultVal: 15, r: 260, angle: 0, type: "normal", color: "#22d3ee" },     
+  { id: "O", name: "ความสัมพันธ์ (Relationship)", defaultVal: 4, r: 260, angle: 90, type: "normal", color: "#22d3ee" },   
+  { id: "Q", name: "สติปัญญา (Intelligent)", defaultVal: 37, r: 260, angle: 180, type: "normal", color: "#22d3ee" },  
+  
+  { id: "J", name: "ค่านิยมบรรทัดฐาน (Values)", defaultVal: 20, r: 260, angle: -135, type: "normal", color: "#22d3ee" }, 
+  { id: "L", name: "สภาพสังคม (Social)", defaultVal: 61, r: 260, angle: -45, type: "normal", color: "#22d3ee" },    
+  { id: "N", name: "บททดสอบทางโลก (Test)", defaultVal: 38, r: 260, angle: 45, type: "normal", color: "#22d3ee" },     
+  { id: "P", name: "อารมณ์ความรู้สึก (Emotions)", defaultVal: 42, r: 260, angle: 135, type: "normal", color: "#22d3ee" }, 
+
+  { id: "C", name: "เทพ (Divine)", defaultVal: 52, r: 370, angle: -90, type: "normal", color: "#34d399" },    
+  { id: "B", name: "ลูกหลาน (Child)", defaultVal: 57, r: 370, angle: 0, type: "normal", color: "#34d399" },     
+  { id: "D", name: "คู่ครอง (Partner)", defaultVal: 1, r: 370, angle: 90, type: "normal", color: "#34d399" },     
+  { id: "A", name: "จิตใจ (Mind)", defaultVal: 52, r: 370, angle: 180, type: "normal", color: "#34d399" },     
+  
+  { id: "G", name: "พ่อ (Father)", defaultVal: 57, r: 370, angle: -135, type: "normal", color: "#34d399" },   
+  { id: "E", name: "บริวารมิตรสหาย (Friend)", defaultVal: 29, r: 370, angle: -45, type: "normal", color: "#34d399" },  
+  { id: "H", name: "ศัตรู (Enemy)", defaultVal: 57, r: 370, angle: 45, type: "normal", color: "#34d399" },      
+  { id: "F", name: "แม่ (Mother)", defaultVal: 2, r: 370, angle: 135, type: "normal", color: "#34d399" }       
+];
+
+const ichingGlossary = {
+  1: { name: "ข่วยแห้ง (乾)", desc: "พลังสร้างสรรค์ของท้องฟ้า ความเป็นผู้นำ และความแข็งแกร่งสูงสุด" },
+  2: { name: "ข่วยคุน (坤)", desc: "พลังโอบอุ้มของผืนดิน ความอ่อนน้อมถ่อมตน การอยู่เบื้องหลังคอยซัพพอร์ต" },
+  4: { name: "ข่วยเหมิง (蒙)", desc: "ความเขลาในวัยเยาว์ เป็นช่วงเวลาแห่งการเรียนรู้และแสวงหาปัญญา" },
+  6: { name: "ข่วยซ่ง (訟)", desc: "การขันแข่ง ข้อพิพาท คดีความ ควรใช้ความประนีประนอมเลี่ยงการปะทะ" },
+  15: { name: "ข่วยเชียน (謙)", desc: "ความนอบน้อมถ่อมตน ยิ่งประสบความสำเร็จยิ่งต้องลดตัวลงจะปลอดภัยและโชคดี" },
+  20: { name: "ข่วยกวน (觀)", desc: "การเฝ้ามอง การไตร่ตรอง มีวิสัยทัศน์กว้างไกลและเข้าใจสถานการณ์รอบตัว" },
+  29: { name: "ข่วยแคน (坎)", desc: "พลังแห่งน้ำ หลุมพรางและบททดสอบอันตราย ต้องใช้ความนิ่งและยืดหยุ่นไหลผ่านไป" },
+  36: { name: "ข่วยหมิงอี (明夷)", desc: "แสงสว่างถูกบดบัง เจออุปสรรคซ่อนเร้น ให้เก็บตัวรักษาตนในมุมมืดอย่างอดทน" },
+  37: { name: "ข่วยเจียเหริน (家人)", desc: "ความสัมพันธ์ในครอบครัว การทำตามหน้าที่และความรับผิดชอบภายในบ้าน" },
+  38: { name: "ข่วยขุย (睽)", desc: "มุมมองที่แตกต่าง ความเห็นต่างแตกแยก แต่สามารถประสานผลประโยชน์ร่วมกันได้" },
+  41: { name: "ข่วยสุ่น (損)", desc: "การยอมเสียสละสิ่งเล็กน้อยในปัจจุบัน เพื่อแลกกับความเติบโตอันยิ่งใหญ่ในอนาคต" },
+  42: { name: "ข่วยอี้ (益)", desc: "การเพิ่มพูน ผลประโยชน์งอกเงย มีเกณฑ์ได้รับการเกื้อกูลซัพพอร์ตจากผู้ใหญ่" },
+  44: { name: "ข่วยโก้ว (姤)", desc: "การพบเจอโดยบังเอิญ พันธนาการแฝง สิ่งยั่วยวนใจที่ต้องใช้สติควบคุมระวัง" },
+  51: { name: "ข่วยเจิ้น (震)", desc: "พลังสายฟ้าฟาด เกิดการเปลี่ยนแปลงพลิกผันฉับพลัน หรือเกิดการตื่นรู้ครั้งใหญ่" },
+  52: { name: "ข่วยเกิ้น (艮)", desc: "ความนิ่งสงบดั่งภูเขา การหยุดพักผ่อนอย่างมีสติ จิตใจตั้งมั่นแน่วแน่ไม่หวั่นไหว" },
+  55: { name: "ข่วยเฟิง (豐)", desc: "ความอุดมสมบูรณ์ขั้นสูงสุด ดวงชาร์ตเปิดทางสว่างไสวในเรื่องโชคลาภและการแบ่งปัน" },
+  56: { name: "ข่วยลวี่ (旅)", desc: "ชีวิตนักเดินทาง ชีพจรลงเท้า ต้องเดินทางไกล โยกย้าย หรือปรับตัวตามสภาพแวดล้อมใหม่" },
+  57: { name: "ข่วยซุ่น (巽)", desc: "พลังแห่งสายลม การแทรกซึมปรับตัวอย่างอ่อนโยน ทำงานอย่างสม่ำเสมอจะสำเร็จ" },
+  61: { name: "ข่วยจงฝู (中孚)", desc: "ความจริงใจจากส่วนลึก ความเชื่อมั่นและศรัทธาต่อกันจะนำพามิตรภาพที่ดีมาให้" }
+};
+
+function fetchMeaning(num) {
+  return ichingGlossary[num] || { name: "ข่วยทั่วไป #" + num, desc: "ความหมายสัจธรรมตามกฎธรรมชาติ ลำดับจักรวาลที่ " + num };
+}
+
+let activeHoveredNode = null;
+
+function drawInputFields() {
+  const container = document.getElementById("inputsContainer");
+  if(!container) return;
+  container.innerHTML = "";
+  
+  const sortedByLetter = [...baziLayoutConfig].sort((a, b) => a.id.localeCompare(b.id));
+  
+  sortedByLetter.forEach(node => {
+    const div = document.createElement("div");
+    div.className = "input-group";
+    div.style.borderLeftColor = node.color;
+    
+    div.innerHTML = `
+      <label style="color: ${node.color === '#fffbeb' ? '#b45309' : node.color}; font-weight: 600;">พิกัด ${node.id}: <span style="color:#2d3748;">${node.name}</span></label>
+      <input type="number" id="field_${node.id}" value="${node.defaultVal}" min="1" max="64" oninput="updateNodeValue('${node.id}')">
+    `;
+    container.appendChild(div);
+  });
+}
+
+function updateNodeValue(id) {
+  const el = document.getElementById("field_" + id);
+  if (el) {
+    const val = parseInt(el.value) || 0;
+    const target = baziLayoutConfig.find(n => n.id === id);
+    if (target) target.defaultVal = val;
+  }
+  processAndDrawChart();
+}
+
+function processAndDrawChart() {
+  const canvas = document.getElementById("mandalaCanvas");
+  if (!canvas) return;
+  const ctx = canvas.getContext("2d");
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  // --- เพิ่มแค่ 2 บรรทัดนี้พอครับ ---
+    ctx.fillStyle = "#ffffff"; // บอกให้โปรแกรมเตรียมสีขาวไว้
+    ctx.fillRect(0, 0, canvas.width, canvas.height); // สั่งให้ทาสีขาวลงไปให้เต็มพื้นที่ผืนผ้าใบก่อนวาดอะไรต่อ
+    // ----------------------------
+  const cx = canvas.width / 2;
+  const cy = canvas.height / 2;
+  
+  baziLayoutConfig.forEach(node => {
+    const rad = (node.angle * Math.PI) / 180;
+    node.x = cx + node.r * Math.cos(rad);
+    node.y = cy + node.r * Math.sin(rad);
+  });
+  
+  const findNode = (id) => baziLayoutConfig.find(n => n.id === id);
+  
+  // เส้นเชื่อมสไตล์ทองคำสว่างสุกปลั่งบนพื้นสีแดง
+  const drawLineBetween = (id1, id2, color = "rgba(254, 240, 138, 0.4)", width = 1.2) => {
+    const n1 = findNode(id1); const n2 = findNode(id2);
+    if(n1 && n2) {
+      ctx.beginPath(); ctx.moveTo(n1.x, n1.y); ctx.lineTo(n2.x, n2.y);
+      ctx.strokeStyle = color; ctx.lineWidth = width; ctx.stroke();
+    }
+  };
+
+  const drawYantraRing = (radius) => {
+     ctx.beginPath(); ctx.arc(cx, cy, radius, 0, 2 * Math.PI);
+     ctx.strokeStyle = "rgba(255, 255, 255, 0.15)"; ctx.lineWidth = 1; ctx.stroke();
+  };
+  [100, 170, 260, 370].forEach(r => drawYantraRing(r));
+
+  drawLineBetween("C", "D", "rgba(255, 255, 255, 0.25)", 1.0); 
+  drawLineBetween("A", "B", "rgba(255, 255, 255, 0.25)", 1.0); 
+
+  drawLineBetween("C", "E"); drawLineBetween("E", "B"); drawLineBetween("B", "H"); drawLineBetween("H", "D");
+  drawLineBetween("D", "F"); drawLineBetween("F", "A"); drawLineBetween("A", "G"); drawLineBetween("G", "C");
+
+  drawLineBetween("J", "K"); drawLineBetween("K", "L"); drawLineBetween("L", "M"); drawLineBetween("M", "N");
+  drawLineBetween("N", "O"); drawLineBetween("O", "P"); drawLineBetween("P", "Q"); drawLineBetween("Q", "J");
+  drawLineBetween("G", "J"); drawLineBetween("E", "L"); drawLineBetween("H", "N"); drawLineBetween("F", "P");
+
+  drawLineBetween("R", "S"); drawLineBetween("S", "T"); drawLineBetween("T", "U"); drawLineBetween("U", "R");
+  drawLineBetween("J", "R"); drawLineBetween("K", "R"); drawLineBetween("K", "S"); drawLineBetween("L", "S");
+  drawLineBetween("M", "T"); drawLineBetween("N", "T"); drawLineBetween("O", "U"); drawLineBetween("P", "U");
+  drawLineBetween("Q", "R"); drawLineBetween("O", "T"); drawLineBetween("Q", "U"); drawLineBetween("M", "S");
+
+  drawLineBetween("V", "W", "rgba(255, 255, 255, 0.7)", 2.0); drawLineBetween("W", "X", "rgba(255, 255, 255, 0.7)", 2.0);
+  drawLineBetween("X", "Y", "rgba(255, 255, 255, 0.7)", 2.0); drawLineBetween("Y", "V", "rgba(255, 255, 255, 0.7)", 2.0);
+  drawLineBetween("I", "V", "rgba(254, 240, 138, 0.5)", 1.2); drawLineBetween("I", "W", "rgba(254, 240, 138, 0.5)", 1.2);
+  drawLineBetween("I", "X", "rgba(254, 240, 138, 0.5)", 1.2); drawLineBetween("I", "Y", "rgba(254, 240, 138, 0.5)", 1.2);
+
+  const nI = findNode("I"); const nZ = findNode("Z");
+  if(nI && nZ) {
+    ctx.beginPath(); ctx.moveTo(nI.x, nI.y); ctx.lineTo(nZ.x, nZ.y);
+    ctx.strokeStyle = "#e9d5ff"; ctx.lineWidth = 1.8; ctx.setLineDash([3, 4]); ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  baziLayoutConfig.forEach(node => {
+    ctx.beginPath();
+    
+    let rSize = 19;
+    if (node.type === "core_identity") rSize = 32;
+    if (node.type === "shadow") rSize = 14;
+    
+    if (activeHoveredNode && activeHoveredNode.id === node.id) rSize += 3;
+    
+    ctx.arc(node.x, node.y, rSize, 0, 2 * Math.PI);
+    
+    if (node.type === "core_identity") {
+       ctx.fillStyle = "#ffd700"; 
+    } else {
+       ctx.fillStyle = "#ffffff"; // เปลี่ยนพื้นหลังปุ่มเป็นสีขาวตัดกับพื้นแดง
+    }
+    ctx.fill();
+    
+    if (activeHoveredNode && activeHoveredNode.id === node.id) {
+      ctx.strokeStyle = "#1e3a8a"; ctx.lineWidth = 3.0;
+    } else {
+      ctx.strokeStyle = node.color; 
+      ctx.lineWidth = node.type === "core_identity" ? 3.0 : 2.2;
+    }
+    ctx.stroke();
+    
+    if (node.type === "core_identity") {
+       ctx.beginPath(); ctx.arc(node.x, node.y, rSize + 6, 0, 2 * Math.PI);
+       ctx.strokeStyle = "rgba(255, 255, 255, 0.4)"; ctx.lineWidth = 1.5; ctx.stroke();
+    }
+    
+    ctx.textAlign = "center";
+    if (node.type === "core_identity") {
+      ctx.font = "bold 11px 'Kanit'"; ctx.fillStyle = "#b91c1c";
+      ctx.fillText(node.id, node.x, node.y - 8);
+      ctx.font = "bold 16px 'Kanit'"; ctx.fillStyle = "#b91c1c";
+      ctx.fillText(node.defaultVal, node.x, node.y + 8);
+    } else if (node.type === "shadow") {
+      ctx.font = "bold 8px 'Kanit'"; ctx.fillStyle = "#718096";
+      ctx.fillText(node.id, node.x, node.y - 4);
+      ctx.font = "bold 10px 'Kanit'"; ctx.fillStyle = node.color;
+      ctx.fillText(node.defaultVal, node.x, node.y + 5);
+    } else {
+      ctx.font = "bold 9px 'Kanit'"; ctx.fillStyle = "#a0aec0";
+      ctx.fillText(node.id, node.x, node.y - 6);
+      ctx.font = "bold 12px 'Kanit'"; ctx.textBaseline = "middle";
+      ctx.fillStyle = "#1a202c";
+      ctx.fillText(node.defaultVal, node.x, node.y + 6);
+    }
+  });
+}
+
+function runMouseTracker() {
+  const canvas = document.getElementById("mandalaCanvas");
+  const tooltip = document.getElementById("chartTooltip");
+  if (!canvas || !tooltip) return;
+
+  canvas.addEventListener("mousemove", function(e) {
+    const boundRect = canvas.getBoundingClientRect();
+    const mX = ((e.clientX - boundRect.left) / boundRect.width) * canvas.width;
+    const mY = ((e.clientY - boundRect.top) / boundRect.height) * canvas.height;
+    
+    let matchNode = null;
+    for (let i = baziLayoutConfig.length - 1; i >= 0; i--) {
+      const node = baziLayoutConfig[i];
+      const dist = Math.sqrt((mX - node.x) ** 2 + (mY - node.y) ** 2);
+      let limitDist = 19;
+      if (node.type === "core_identity") limitDist = 32;
+      if (node.type === "shadow") limitDist = 14;
+      
+      if (dist <= limitDist) { matchNode = node; break; }
+    }
+    
+    if (matchNode) {
+      if (activeHoveredNode !== matchNode) { activeHoveredNode = matchNode; processAndDrawChart(); }
+      const dataMeaning = fetchMeaning(matchNode.defaultVal);
+      
+      tooltip.innerHTML = `
+        <div style="font-weight:bold; font-size:14px; border-bottom:2px solid #d4af37; padding-bottom:4px; margin-bottom:6px; color:${matchNode.color === '#ffd700' ? '#b45309' : matchNode.color};">
+          พิกัด ${matchNode.id}: ${matchNode.name}
+        </div>
+        <div><b>เลขปัจจุบัน:</b> <span style="color:#b91c1c; font-weight:bold;">#${matchNode.defaultVal}</span></div>
+        <div style="font-weight:bold; color:#d97706; margin-top:5px;">${dataMeaning.name}</div>
+        <div style="font-size:12px; color:#4a5568; margin-top:2px;">${dataMeaning.desc}</div>
+      `;
+      tooltip.style.left = (e.clientX - boundRect.left + 15) + "px";
+      tooltip.style.top = (e.clientY - boundRect.top + 15) + "px";
+      tooltip.style.display = "block";
+    } else {
+      if (activeHoveredNode !== null) { activeHoveredNode = null; processAndDrawChart(); }
+      tooltip.style.display = "none";
+    }
+  });
+
+  canvas.addEventListener("mouseleave", function() { activeHoveredNode = null; processAndDrawChart(); tooltip.style.display = "none"; });
+}
+
+window.onload = function() {
+  drawInputFields();
+  processAndDrawChart();
+  runMouseTracker();
+};
+</script>
+<!-- วางโค้ดชุดนี้ก่อนปิดแท็ก </body> ครับ -->
+
+<div style="text-align: center; margin: 20px 0;">
+    <button id="btnDownload" style="background: #d4af37; color: white; border: none; padding: 12px 24px; border-radius: 8px; cursor: pointer; font-weight: 600; font-family: 'Kanit', sans-serif; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
+        💾 บันทึกภาพชาร์ต (PNG)
+    </button>
+</div>
+
+<script>
+    document.getElementById('btnDownload').addEventListener('click', function() {
+        const canvas = document.getElementById('mandalaCanvas'); // ตรวจสอบว่า ID ตรงกับของเดิมนะครับ
+        if (canvas) {
+            const link = document.createElement('a');
+            link.download = 'Surasundari_Matrix_Chart.png';
+            link.href = canvas.toDataURL("image/png");
+            link.click();
+        } else {
+            alert("ไม่พบ Canvas ครับ ลองเช็ค ID อีกทีนะบาส");
+        }
+    });
+</script>
+</body>
+</html>
